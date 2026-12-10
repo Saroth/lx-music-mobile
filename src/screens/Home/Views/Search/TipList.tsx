@@ -13,7 +13,10 @@ export const ITEM_HEIGHT = scaleSizeH(36)
 
 export const debounceTipSearch = debounce((keyword: string, source: SearchState['temp_source'], callback: (list: string[]) => void) => {
   // console.log(reslutList)
-  void musicSdk[source].tipSearch.search(keyword).then(callback)
+  const tipSearch = musicSdk[source]?.tipSearch
+  // bl 等源无 tipSearch，清空联想避免 TypeError
+  if (!tipSearch) { callback([]); return }
+  void tipSearch.search(keyword).then(callback)
 }, 200)
 
 

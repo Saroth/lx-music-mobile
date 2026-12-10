@@ -2,6 +2,7 @@ import { type InitParams, onScriptAction, sendAction, type ResponseParams, type 
 import { log, setUserApiList, setUserApiStatus } from '@/core/userApi'
 import settingState from '@/store/setting/state'
 import BackgroundTimer from 'react-native-background-timer'
+import musicSdk from '@/utils/musicSdk'
 import { fetchData } from './request'
 import { getUserApiList } from '@/utils/data'
 import { confirmDialog, openUrl, tipDialog } from '@/utils/tools'
@@ -174,7 +175,7 @@ export default async(setting: LX.AppSetting) => {
           }
           qualitys[source as LX.Source] = sourceQualitys
         }
-        global.lx.qualityList = qualitys
+        global.lx.qualityList = { bl: musicSdk.bl.qualitys as LX.Quality[], ...qualitys }
         global.lx.apis = apis
         global.state_event.apiSourceUpdated(settingState.setting['common.apiSource'])
       }

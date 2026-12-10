@@ -9,6 +9,9 @@ import playerState from '@/store/player/state'
 const list: LX.Player.Track[] = []
 
 const defaultUserAgent = 'Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36'
+// B站 CDN 防盗链：要求桌面浏览器 UA + Referer（mobile UA 会被 403），bl 渠道播放依赖
+const biliUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+const biliUrlRxp = /bilivideo\.com|bilivideo\.cn|hdslb\.com|bilibili\.com|upgcxcode/
 const httpRxp = /^(https?:\/\/.+|\/.+)/
 
 export const state = {
@@ -47,6 +50,7 @@ const buildTracks = (musicInfo: LX.Player.PlayMusic, url?: LX.Player.Track['url'
   const artwork = isShowNotificationImage && mInfo.pic && httpRxp.test(mInfo.pic) ? mInfo.pic : undefined
   const lyric = getCurrentFullLyric(mInfo.id)
   if (url) {
+    const isBiliUrl = biliUrlRxp.test(String(url))
     track.push({
       id: `${mInfo.id}__//${Math.random()}__//${url}`,
       url,
@@ -54,7 +58,8 @@ const buildTracks = (musicInfo: LX.Player.PlayMusic, url?: LX.Player.Track['url'
       artist: mInfo.singer || 'Unknow',
       album,
       artwork,
-      userAgent: defaultUserAgent,
+      userAgent: isBiliUrl ? biliUserAgent : defaultUserAgent,
+      headers: isBiliUrl ? { Referer: 'https://www.bilibili.com/' } : undefined,
       musicId: mInfo.id,
       lyric,
       // original: { ...musicInfo },

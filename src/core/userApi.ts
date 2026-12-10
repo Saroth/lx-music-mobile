@@ -2,10 +2,12 @@ import { action, state } from '@/store/userApi'
 import { addUserApi, getUserApiScript, removeUserApi as removeUserApiFromStore, setUserApiAllowShowUpdateAlert as setUserApiAllowShowUpdateAlertFromStore } from '@/utils/data'
 import { destroy, loadScript } from '@/utils/nativeModules/userApi'
 import { log as writeLog } from '@/utils/log'
+import musicSdk from '@/utils/musicSdk'
 
 
 export const setUserApi = async(apiId: string) => {
-  global.lx.qualityList = {}
+  // bl 直连 B 站不走自定义源，音质声明需始终保留（assertApiSupport/getPlayQuality 依赖 qualityList）
+  global.lx.qualityList = { bl: musicSdk.bl.qualitys as LX.Quality[] }
   setUserApiStatus(false, 'initing')
 
   const target = state.list.find(api => api.id === apiId)

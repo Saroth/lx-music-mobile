@@ -29,7 +29,7 @@ export const getList = async(source: Source): Promise<string[]> => {
       console.log(err)
       return { source, list: [] }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    }).then(data => hotSearchActions.setList(source, data.list))
+    }).then((data: { list: string[] }) => hotSearchActions.setList(source, data.list))
   }
 }
 
