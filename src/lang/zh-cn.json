@@ -384,6 +384,7 @@
   "setting_sync_local": "本地歌曲同步",
   "setting_sync_local_enable": "启用后自动将歌单中的本地歌曲复制到同步目录",
   "setting_sync_local_path_label": "同步目录：",
+  "setting_sync_local_path_reset": "还原默认路径",
   "setting_sync_local_path_change": "更改目录",
   "setting_sync_local_select_path": "选择本地歌曲同步目录",
   "setting_sync_local_tip": "多端之间可通过该目录同步本地歌曲文件",

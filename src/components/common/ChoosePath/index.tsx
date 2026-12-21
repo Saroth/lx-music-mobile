@@ -18,6 +18,7 @@ export interface ReadOptions {
   isPersist?: boolean
   dirOnly?: boolean
   filter?: string[]
+  path?: string
 }
 const initReadOptions = {}
 
@@ -43,7 +44,7 @@ export default forwardRef<ChoosePathType, ChoosePathProps>(({
     return checkStoragePermissions().then(isGranted => {
       readOptions.current = options
       if (isGranted) {
-        listRef.current?.show(options.title, '', options.dirOnly, options.filter)
+        listRef.current?.show(options.title, options.path ?? '', options.dirOnly, options.filter)
       } else {
         confirmAlertRef.current?.setVisible(true)
       }

@@ -384,6 +384,7 @@
   "setting_sync_local": "Local Music Sync",
   "setting_sync_local_enable": "Copy local songs in playlists to the sync directory automatically when enabled",
   "setting_sync_local_path_label": "Sync directory: ",
+  "setting_sync_local_path_reset": "Reset to Default",
   "setting_sync_local_path_change": "Change",
   "setting_sync_local_select_path": "Select local music sync directory",
   "setting_sync_local_tip": "Use this directory to sync local song files across devices",

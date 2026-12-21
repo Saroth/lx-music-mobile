@@ -107,7 +107,7 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onTo
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
   if (!isRefresh && !skipFilePic) {
-    let pic = await readPic(musicInfo.meta.filePath).catch(() => null)
+    let pic = await readPic(await getLocalFilePath(musicInfo).then(p => p || musicInfo.meta.filePath)).catch(() => null)
     if (pic) {
       if (pic.startsWith('/')) pic = `file://${pic}`
       return pic
@@ -202,7 +202,7 @@ export const getLyricInfo = async({ musicInfo, isRefresh, skipFileLyric, onToggl
     // }
 
     // 尝试读取文件内歌词
-    const rawlrcInfo = await getMusicFileLyric(musicInfo.meta.filePath)
+    const rawlrcInfo = await getMusicFileLyric(await getLocalFilePath(musicInfo).then(p => p || musicInfo.meta.filePath))
     if (rawlrcInfo) return buildLyricInfo(rawlrcInfo)
 
     const lyricInfo = await getCachedLyricInfo(musicInfo)

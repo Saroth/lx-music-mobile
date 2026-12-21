@@ -3,7 +3,7 @@ import { getListMusics } from '@/core/list'
 import { userLists } from '@/utils/listManage'
 import { filterFileName } from '@/utils/common'
 import { formatMusicName } from '@/utils/tools'
-import { copyFile, existsFile, extname, mkdir, moveFile, privateStorageDirectoryPath, unlink } from '@/utils/fs'
+import { copyFile, existsFile, extname, mkdir, moveFile, unlink } from '@/utils/fs'
 import { getData, saveData } from '@/plugins/storage'
 import settingState from '@/store/setting/state'
 import { bootLog } from '@/utils/bootLog'
@@ -13,18 +13,9 @@ import { bootLog } from '@/utils/bootLog'
  * 供多端同步/外部同步工具使用。manifest 记录 songId -> 已复制文件名，用于去重与目录迁移。
  */
 
-const DEFAULT_DIR_NAME = 'lx-music-sync'
-// 存储根目录（SAF 授权通常只能选到这一级）：视为未指定具体子目录，自动补默认子目录
-const STORAGE_ROOT_RXp = /^(\/storage\/emulated\/\d+|\/sdcard|\/storage\/self\/primary)$/
+import { getSyncLocalPath } from '@/utils/syncLocalPath'
 
-export const getSyncLocalPath = () => {
-  const p = settingState.setting['syncLocal.path']
-  // 空字符串表示使用默认目录（?? 不能处理空串）
-  if (!p) return privateStorageDirectoryPath + '/' + DEFAULT_DIR_NAME
-  const norm = p.replace(/\/+$/, '')
-  if (STORAGE_ROOT_RXp.test(norm)) return norm + '/' + DEFAULT_DIR_NAME
-  return norm
-}
+export { getSyncLocalPath }
 
 let manifest: Record<string, string> = {}
 let currentPath = ''
@@ -44,6 +35,10 @@ const getLocalMeta = (musicInfo: LX.Music.MusicInfo): LX.Music.MusicInfoMeta_loc
 }
 
 const buildFileName = (musicInfo: LX.Music.MusicInfo, meta: LX.Music.MusicInfoMeta_local): string => {
+  // 优先用源文件原始文件名：与歌单条目 meta.filePath 的 basename 一致，
+  // 跨端同步后「配置目录 + 文件名」解析才能对上
+  const origName = meta.filePath.split(/\/|\\/).filter(Boolean).at(-1)
+  if (origName) return origName
   const ext = meta.ext || extname(meta.filePath) || 'mp3'
   let base = filterFileName(formatMusicName(settingState.setting['download.fileName'], musicInfo.name, musicInfo.singer))
   if (base.length > 80) base = base.substring(0, 80)

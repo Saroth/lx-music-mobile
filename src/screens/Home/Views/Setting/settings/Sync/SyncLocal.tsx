@@ -11,6 +11,7 @@ import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { getSyncLocalPath } from '@/core/syncLocalMusic'
+import { externalStorageDirectoryPath } from '@/utils/fs'
 
 export default memo(() => {
   const t = useI18n()
@@ -34,11 +35,15 @@ export default memo(() => {
         <Text size={13} color={theme['c-font-label']} style={styles.pathText}>
           {t('setting_sync_local_path_label')}{getSyncLocalPath()}
         </Text>
-        <SettingButton onPress={() => choosePathRef.current?.show({
-          title: t('setting_sync_local_select_path'),
-          dirOnly: true,
-          isPersist: true,
-        })}>{t('setting_sync_local_path_change')}</SettingButton>
+        <View style={styles.btnRow}>
+          <SettingButton onPress={() => choosePathRef.current?.show({
+            title: t('setting_sync_local_select_path'),
+            dirOnly: true,
+            isPersist: true,
+            path: getSyncLocalPath().startsWith(externalStorageDirectoryPath) ? getSyncLocalPath() : '',
+          })}>{t('setting_sync_local_path_change')}</SettingButton>
+          <SettingButton onPress={() => { updateSetting({ 'syncLocal.path': '' }) }}>{t('setting_sync_local_path_reset')}</SettingButton>
+        </View>
       </View>
       <ChoosePath ref={choosePathRef} onConfirm={onConfirmPath} />
       <Text size={12} color={theme['c-font-label']}>{t('setting_sync_local_tip')}</Text>
@@ -60,5 +65,9 @@ const styles = createStyle({
   pathText: {
     flex: 1,
     marginRight: 8,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 })
