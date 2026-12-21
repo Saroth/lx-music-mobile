@@ -6,6 +6,7 @@ import initUserApi from './userApi'
 import initPlayer from './player'
 import dataInit from './dataInit'
 import initSync from './sync'
+import initSyncLocalMusic from '@/core/syncLocalMusic'
 import initCommonState from './common'
 import { initDeeplink } from './deeplink'
 import { setApiSource } from '@/core/apiSource'
@@ -62,6 +63,9 @@ export default async() => {
 
   void initSync(setting)
   bootLog('Sync inited.')
+
+  void initSyncLocalMusic()
+  bootLog('Sync local music inited.')
 
   // syncSetting()
 

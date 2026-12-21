@@ -72,6 +72,9 @@ const defaultSetting: LX.AppSetting = {
 
   'sync.enable': false,
 
+  'syncLocal.enable': true,
+  'syncLocal.path': '',
+
   // 'theme.id': 'blue_plus',
   'theme.id': 'green',
   'theme.lightId': 'green',

@@ -355,6 +355,16 @@ declare global {
        * 是否启用同步
        */
       'sync.enable': boolean
+
+      /**
+       * 是否启用本地歌曲同步目录（自动将歌单中的本地歌曲复制到同步目录）
+       */
+      'syncLocal.enable': boolean
+
+      /**
+       * 本地歌曲同步目录，空字符串表示使用默认目录（应用数据目录/lx-music-sync）
+       */
+      'syncLocal.path': string
     }
   }
 }

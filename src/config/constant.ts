@@ -54,6 +54,7 @@ export const storageDataPrefix = {
   syncAuthKey: '@sync_auth_key',
   syncHost: '@sync_host',
   syncHostHistory: '@sync_host_history',
+  syncLocalManifest: '@sync_local_manifest',
 
   openStoragePath: '@open_storage_path',
   selectedManagedFolder: '@selected_managed_folder',
