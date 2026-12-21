@@ -5,6 +5,7 @@ import log from '../../../log'
 import { removeSyncModeEvent, selectSyncMode } from '@/core/sync'
 import { toMD5 } from '@/utils/tools'
 import { registerEvent, unregisterEvent } from './localEvent'
+import { startFileSync } from '@/core/syncFile'
 
 const logInfo = (eventName: string, success = false) => {
   log.info(`[${eventName}]${eventName.replace('list:sync:list_sync_', '').replace(/_/g, ' ')}${success ? ' success' : ''}`)
@@ -45,6 +46,7 @@ const handler: LX.Sync.ClientSyncHandlerListActions<LX.Sync.Socket> = {
     logInfo('list:sync:finished')
     socket.moduleReadys.list = true
     registerEvent(socket)
+    startFileSync(socket)
     socket.onClose(() => {
       unregisterEvent()
     })

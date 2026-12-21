@@ -28,6 +28,7 @@ declare global {
         remote: LX.Sync.ServerSyncActions
         remoteQueueList: LX.Sync.ServerSyncListActions
         remoteQueueDislike: LX.Sync.ServerSyncDislikeActions
+        remoteQueueFile: LX.Sync.ServerSyncFileActions
       }
 
 
