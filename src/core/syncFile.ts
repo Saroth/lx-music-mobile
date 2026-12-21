@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { LIST_IDS } from '@/config/constant'
 import { getListMusics } from '@/core/list'
 import { userLists } from '@/utils/listManage'
 import { existsFile, mkdir, readFile, writeFile } from '@/utils/fs'
 import { getSyncLocalPath } from '@/utils/syncLocalPath'
+import { getLocalFilePath } from '@/utils/music'
 import { registerSyncFile } from '@/core/syncLocalMusic'
 import log from '@/plugins/sync/log'
 
@@ -23,6 +25,40 @@ const fileKeyOf = (musicInfo: LX.Music.MusicInfo) => `${musicInfo.name}|${musicI
 let socket: LX.Sync.Socket | null = null
 let hooked = false
 let unsupported = false
+
+// 正在传输中的 key + 可用性状态（提示"同步中"、列表置灰、拒播）
+const syncingKeys = new Set<string>()
+let syncStateVersion = 0
+const syncStateListeners = new Set<() => void>()
+const bumpSyncState = () => {
+  syncStateVersion++
+  syncStateListeners.forEach(listener => { listener() })
+}
+const subscribeSyncState = (listener: () => void) => {
+  syncStateListeners.add(listener)
+  return () => { syncStateListeners.delete(listener) }
+}
+export const isFileSyncingLocal = (musicInfo: LX.Music.MusicInfo): boolean => {
+  return musicInfo.source == 'local' && syncingKeys.has(fileKeyOf(musicInfo))
+}
+/** 本地歌文件是否可用（渲染钩子，同步状态变化时自动重查） */
+export const useLocalFileAvailable = (musicInfo: LX.Music.MusicInfo): boolean => {
+  const [version, setVersion] = useState(syncStateVersion)
+  const [available, setAvailable] = useState(musicInfo.source != 'local')
+  useEffect(() => subscribeSyncState(() => { setVersion(v => v + 1) }), [])
+  useEffect(() => {
+    if (musicInfo.source != 'local') {
+      setAvailable(true)
+      return
+    }
+    let alive = true
+    void getLocalFilePath(musicInfo).then(path => {
+      if (alive) setAvailable(!!path)
+    })
+    return () => { alive = false }
+  }, [musicInfo, version])
+  return available
+}
 let queue: Promise<void> = Promise.resolve()
 const enqueue = (fn: () => Promise<void>) => {
   queue = queue.then(fn).catch(err => { log.error('[fileSync]', err) })
@@ -79,51 +115,60 @@ const pass = async() => {
     return
   }
   const hubMap = new Map(hub.map(e => [e.key, e]))
+  const passKeys = needs.map(e => e.key)
+  passKeys.forEach(k => syncingKeys.add(k))
+  bumpSyncState()
 
-  for (const e of available) {
-    if (hubMap.has(e.key)) continue
-    // eslint-disable-next-line no-await-in-loop
-    const b64 = await readFile(e.readPath!, 'base64')
-    if (!b64.length) {
+  try {
+    for (const e of available) {
+      if (hubMap.has(e.key)) continue
       // eslint-disable-next-line no-await-in-loop
-      await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, 0, '', true)
-    }
-    for (let i = 0; i < b64.length; i += CHUNK_B64) {
-      const slice = b64.slice(i, i + CHUNK_B64)
-      const isLast = i + CHUNK_B64 >= b64.length
+      const b64 = await readFile(e.readPath!, 'base64')
+      if (!b64.length) {
       // eslint-disable-next-line no-await-in-loop
-      await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, i / 4 * 3, slice, isLast)
+        await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, 0, '', true)
+      }
+      for (let i = 0; i < b64.length; i += CHUNK_B64) {
+        const slice = b64.slice(i, i + CHUNK_B64)
+        const isLast = i + CHUNK_B64 >= b64.length
+        // eslint-disable-next-line no-await-in-loop
+        await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, i / 4 * 3, slice, isLast)
+      }
+      hubMap.set(e.key, { key: e.key, fileName: e.baseName, size: 0 })
+      log.info(`[fileSync] pushed ${e.baseName}`)
     }
-    hubMap.set(e.key, { key: e.key, fileName: e.baseName, size: 0 })
-    log.info(`[fileSync] pushed ${e.baseName}`)
-  }
 
-  for (const e of needs) {
-    const h = hubMap.get(e.key)
-    if (!h) continue
-    // eslint-disable-next-line no-await-in-loop
-    if (await existsFile(e.syncPath)) {
+    for (const e of needs) {
+      const h = hubMap.get(e.key)
+      if (!h) continue
+      // eslint-disable-next-line no-await-in-loop
+      if (await existsFile(e.syncPath)) {
+        registerSyncFile(e.musicInfo, e.baseName)
+        continue
+      }
+      const chunks: string[] = []
+      let offset = 0
+      for (;;) {
+      // eslint-disable-next-line no-await-in-loop
+        const { data, eof } = await sock.remoteQueueFile.file_hub_read(e.key, offset, CHUNK_RAW)
+        if (!data) break
+        chunks.push(data)
+        const pad = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+        const consumed = data.length / 4 * 3 - pad
+        offset += consumed
+        if (eof || consumed == 0) break
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await mkdir(getSyncLocalPath())
+      // eslint-disable-next-line no-await-in-loop
+      await writeFile(e.syncPath, chunks.join(''), 'base64')
       registerSyncFile(e.musicInfo, e.baseName)
-      continue
+      bumpSyncState()
+      log.info(`[fileSync] downloaded ${e.baseName}`)
     }
-    const chunks: string[] = []
-    let offset = 0
-    for (;;) {
-      // eslint-disable-next-line no-await-in-loop
-      const { data, eof } = await sock.remoteQueueFile.file_hub_read(e.key, offset, CHUNK_RAW)
-      if (!data) break
-      chunks.push(data)
-      const pad = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
-      const consumed = data.length / 4 * 3 - pad
-      offset += consumed
-      if (eof || consumed == 0) break
-    }
-    // eslint-disable-next-line no-await-in-loop
-    await mkdir(getSyncLocalPath())
-    // eslint-disable-next-line no-await-in-loop
-    await writeFile(e.syncPath, chunks.join(''), 'base64')
-    registerSyncFile(e.musicInfo, e.baseName)
-    log.info(`[fileSync] downloaded ${e.baseName}`)
+  } finally {
+    passKeys.forEach(k => syncingKeys.delete(k))
+    bumpSyncState()
   }
 }
 

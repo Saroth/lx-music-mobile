@@ -13,8 +13,12 @@ import {
   getOtherSource,
 } from './utils'
 import { getLocalFilePath } from '@/utils/music'
+import { isFileSyncingLocal } from '@/core/syncFile'
+import { toast } from '@/utils/tools'
 import { readLyric, readPic } from '@/utils/localMediaMetadata'
 import { stat } from '@/utils/fs'
+
+let lastLocalFileTipAt = 0
 
 const getOtherSourceByLocal = async<T>(musicInfo: LX.Music.MusicInfoLocal, handler: (infos: LX.Music.MusicInfoOnline[]) => Promise<T>) => {
   let result: LX.Music.MusicInfoOnline[] = []
@@ -76,6 +80,13 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
     const path = await getLocalFilePath(musicInfo)
     // console.log(path)
     if (path) return path
+    // 文件未同步/不存在：拒绝换源，避免按文件名找到在线的错误歌曲
+    const msg = global.i18n.t(isFileSyncingLocal(musicInfo) ? 'sync_local_file_syncing' : 'sync_local_file_missing')
+    if (Date.now() - lastLocalFileTipAt > 2000) {
+      lastLocalFileTipAt = Date.now()
+      toast(msg)
+    }
+    throw new Error(msg)
   }
 
   try {

@@ -451,6 +451,8 @@
   "sync__mode_overwrite_btn_remote_local": "\"Remote List\" Overwrite \"Local List\"",
   "sync__mode_overwrite_label": "Overwrite",
   "sync__mode_overwrite_tip": "Overwrite: ",
+  "sync_local_file_missing": "Local file does not exist, cannot play",
+  "sync_local_file_syncing": "Local file is syncing, please try again later",
   "sync_status_disabled": "not connected",
   "theme_black": "Black",
   "theme_blue": "Blue",
