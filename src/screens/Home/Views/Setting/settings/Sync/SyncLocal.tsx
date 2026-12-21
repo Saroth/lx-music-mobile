@@ -20,7 +20,7 @@ export default memo(() => {
   const choosePathRef = useRef<ChoosePathType>(null)
 
   const onConfirmPath = (path: string) => {
-    if (path == getSyncLocalPath()) return
+    if (path == getSyncLocalPath() || path == syncPath) return
     updateSetting({ 'syncLocal.path': path })
   }
 
@@ -32,7 +32,7 @@ export default memo(() => {
         label={t('setting_sync_local_enable')} />
       <View style={styles.pathRow}>
         <Text size={13} color={theme['c-font-label']} style={styles.pathText}>
-          {t('setting_sync_local_path_label')}{syncPath || getSyncLocalPath()}
+          {t('setting_sync_local_path_label')}{getSyncLocalPath()}
         </Text>
         <SettingButton onPress={() => choosePathRef.current?.show({
           title: t('setting_sync_local_select_path'),
