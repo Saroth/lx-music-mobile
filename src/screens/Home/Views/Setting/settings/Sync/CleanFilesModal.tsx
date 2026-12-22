@@ -82,7 +82,7 @@ export default memo(({ visible, onClose }: { visible: boolean, onClose: () => vo
       const musicInfos = await getListMusics(listId)
       for (const m of musicInfos) {
         if (m.source != 'local') continue
-        used.add(m.meta.filePath.split('/').filter(Boolean).at(-1) ?? '')
+        used.add(m.meta.filePath.split(/\/|\\/).filter(Boolean).at(-1) ?? '')
       }
     }
     setFiles(audio.filter(f => !used.has(f.name)))
