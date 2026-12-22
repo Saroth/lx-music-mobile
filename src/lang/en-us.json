@@ -458,6 +458,7 @@
   "sync__mode_overwrite_tip": "Overwrite: ",
   "sync_local_file_missing": "Local file does not exist, cannot play",
   "sync_local_file_syncing": "Local file is syncing, please try again later",
+  "sync_local_syncing_progress": "Syncing ({percent}%)",
   "sync_status_disabled": "not connected",
   "theme_black": "Black",
   "theme_blue": "Blue",

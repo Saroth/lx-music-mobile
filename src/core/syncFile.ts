@@ -26,8 +26,9 @@ let socket: LX.Sync.Socket | null = null
 let hooked = false
 let unsupported = false
 
-// 正在传输中的 key + 可用性状态（提示"同步中"、列表置灰、拒播）
+// 正在传输中的 key + 进度 + 可用性状态（提示"同步中"、列表置灰、拒播）
 const syncingKeys = new Set<string>()
+const syncProgress = new Map<string, number>()
 let syncStateVersion = 0
 const syncStateListeners = new Set<() => void>()
 const bumpSyncState = () => {
@@ -40,6 +41,13 @@ const subscribeSyncState = (listener: () => void) => {
 }
 export const isFileSyncingLocal = (musicInfo: LX.Music.MusicInfo): boolean => {
   return musicInfo.source == 'local' && syncingKeys.has(fileKeyOf(musicInfo))
+}
+/** 同步进度（0-100），未在同步返回 null */
+export const getFileSyncProgress = (musicInfo: LX.Music.MusicInfo): number | null => {
+  if (musicInfo.source != 'local') return null
+  const key = fileKeyOf(musicInfo)
+  if (!syncingKeys.has(key)) return null
+  return syncProgress.get(key) ?? 0
 }
 /** 本地歌文件是否可用（渲染钩子，同步状态变化时自动重查） */
 export const useLocalFileAvailable = (musicInfo: LX.Music.MusicInfo): boolean => {
@@ -116,7 +124,10 @@ const pass = async() => {
   }
   const hubMap = new Map(hub.map(e => [e.key, e]))
   const passKeys = needs.map(e => e.key)
-  passKeys.forEach(k => syncingKeys.add(k))
+  passKeys.forEach(k => {
+    syncingKeys.add(k)
+    syncProgress.delete(k)
+  })
   bumpSyncState()
 
   try {
@@ -156,8 +167,12 @@ const pass = async() => {
         const pad = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
         const consumed = data.length / 4 * 3 - pad
         offset += consumed
+        if (h.size > 0) syncProgress.set(e.key, Math.min(99, Math.floor(offset / h.size * 100)))
+        bumpSyncState()
         if (eof || consumed == 0) break
       }
+      syncProgress.set(e.key, 100)
+      bumpSyncState()
       // eslint-disable-next-line no-await-in-loop
       await mkdir(getSyncLocalPath())
       // eslint-disable-next-line no-await-in-loop
@@ -167,7 +182,10 @@ const pass = async() => {
       log.info(`[fileSync] downloaded ${e.baseName}`)
     }
   } finally {
-    passKeys.forEach(k => syncingKeys.delete(k))
+    passKeys.forEach(k => {
+      syncingKeys.delete(k)
+      syncProgress.delete(k)
+    })
     bumpSyncState()
   }
 }

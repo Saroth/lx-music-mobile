@@ -6,7 +6,8 @@ import { Icon } from '@/components/common/Icon'
 import { createStyle, type RowInfo } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useAssertApiSupport } from '@/store/common/hook'
-import { useLocalFileAvailable } from '@/core/syncFile'
+import { useLocalFileAvailable, getFileSyncProgress } from '@/core/syncFile'
+import { useI18n } from '@/lang'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import Text from '@/components/common/Text'
 import Badge from '@/components/common/Badge'
@@ -27,11 +28,14 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
   isShowInterval: boolean
 }) => {
   const theme = useTheme()
+  const t = useI18n()
 
   const isSelected = selectedList.includes(item)
   // console.log(item.name, selectedList, selectedList.includes(item))
   const isSupported = useAssertApiSupport(item.source)
   const isFileAvailable = useLocalFileAvailable(item)
+  // useLocalFileAvailable 订阅同步状态，进度变化时本组件会重渲染
+  const syncProgress = getFileSyncProgress(item)
   const moreButtonRef = useRef<TouchableOpacity>(null)
   const handleShowMenu = () => {
     if (moreButtonRef.current?.measure) {
@@ -59,6 +63,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
           {/* </View> */}
           <View style={styles.listItemSingle}>
             <Badge>{item.source.toUpperCase()}</Badge>
+            {syncProgress != null ? <Text size={11} color={theme['c-primary']}>{t('sync_local_syncing_progress', { percent: syncProgress })}</Text> : null}
             <Text style={styles.listItemSingleText} size={11} color={active ? theme['c-primary-alpha-200'] : theme['c-500']} numberOfLines={1}>
               {singer}
             </Text>
