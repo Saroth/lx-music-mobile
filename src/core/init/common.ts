@@ -22,7 +22,7 @@ import { setBgPic } from '@/core/common'
 //   commonActions.setSourceNames(sourceNames)
 // }
 const formatUri = <T extends string | null>(url: T) => {
-  return (typeof url == 'string' && url.startsWith('/')) ? `file://${url}` : url
+  return (typeof url == 'string' && url.startsWith('/')) ? `file://${encodeURI(url)}` : url
 }
 
 export default async(setting: LX.AppSetting) => {

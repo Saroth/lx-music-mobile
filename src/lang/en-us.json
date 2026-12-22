@@ -159,6 +159,8 @@
   "metadata_edit_modal_tip": "Song title cannot be empty",
   "metadata_edit_modal_title": "Edit Song Metadata",
   "move_to": "Move to...",
+  "music_open_file_dir": "Open Containing Folder",
+  "music_open_file_dir_failed": "Failed to open the folder",
   "music_source_detail": "Song Detail",
   "music_toggle__confirm": "Confirm",
   "music_toggle__duplicate_tip": "The same song already exists in the list, should I remove it and continue?",

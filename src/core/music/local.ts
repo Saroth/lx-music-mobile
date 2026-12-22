@@ -120,7 +120,7 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onTo
   if (!isRefresh && !skipFilePic) {
     let pic = await readPic(await getLocalFilePath(musicInfo).then(p => p || musicInfo.meta.filePath)).catch(() => null)
     if (pic) {
-      if (pic.startsWith('/')) pic = `file://${pic}`
+      if (pic.startsWith('/')) pic = `file://${encodeURI(pic)}`
       return pic
     }
 

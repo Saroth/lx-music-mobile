@@ -41,7 +41,13 @@ const handleLinkAction = async(link: string) => {
   }
 }
 
-const handleFileAction = async(link: string) => {
+const handleFileAction = async(rawLink: string) => {
+  // file:// URI 可能被百分号编码，还原为真实路径再 stat，避免歌单存入编码路径
+  let link = rawLink
+  if (link.startsWith('file://')) {
+    try { link = decodeURIComponent(link) } catch {}
+    link = link.replace(/^file:\/\//, '')
+  }
   const file = await stat(link)
   // console.log(file)
   switch (extname(file.name)) {

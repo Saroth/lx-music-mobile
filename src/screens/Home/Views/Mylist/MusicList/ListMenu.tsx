@@ -1,8 +1,11 @@
 import { useRef, useImperativeHandle, forwardRef, useState } from 'react'
+import { Linking } from 'react-native'
 import { useI18n } from '@/lang'
 import Menu, { type Menus, type MenuType, type Position } from '@/components/common/Menu'
 import { hasDislike } from '@/core/dislikeList'
 import { existsFile } from '@/utils/fs'
+import { getLocalFilePath } from '@/utils/music'
+import { toast } from '@/utils/tools'
 import { hasMusicUrlByMusic } from '@/utils/data'
 
 export interface SelectInfo {
@@ -43,6 +46,30 @@ const hasEditMetadata = async(musicInfo: LX.Music.MusicInfo) => {
 const hasUrlCache = async(musicInfo: LX.Music.MusicInfo) => {
   return hasMusicUrlByMusic(musicInfo)
 }
+/** 用系统默认文件浏览器打开歌曲所在目录（仅外部存储路径） */
+const openFileDir = async(musicInfo: LX.Music.MusicInfo) => {
+  if (musicInfo.source != 'local') return
+  const path = await getLocalFilePath(musicInfo)
+  const fail = () => { toast(global.i18n.t('music_open_file_dir_failed'), 'long') }
+  if (!path) {
+    fail()
+    return
+  }
+  const dir = path.replace(/\/[^/]+$/, '')
+  const matched = dir.match(/^\/storage\/emulated\/\d+\/?(.*)$/) ?? dir.match(/^\/sdcard\/?(.*)$/)
+  if (!matched) {
+    fail()
+    return
+  }
+  // DocumentsUI 的目录文档 URI，交给系统默认文件浏览器打开
+  const uri = 'content://com.android.externalstorage.documents/document/primary%3A' + encodeURIComponent(matched[1])
+  const supported = await Linking.canOpenURL(uri).catch(() => false)
+  if (!supported) {
+    fail()
+    return
+  }
+  await Linking.openURL(uri).catch(fail)
+}
 export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
   const t = useI18n()
   const [visible, setVisible] = useState(false)
@@ -77,7 +104,9 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
       { action: 'changePosition', label: t('change_position') },
       { action: 'toggleSource', label: t('toggle_source') },
       { action: 'copyName', label: t('copy_name') },
-      { action: 'musicSourceDetail', disabled: isLocal, label: t('music_source_detail') },
+      isLocal
+        ? { action: 'openFileDir', label: t('music_open_file_dir') }
+        : { action: 'musicSourceDetail', label: t('music_source_detail') },
       { action: 'removeCache', disabled: !has_url_cache, label: t('list_remove_cache') },
       // { action: 'musicSearch', label: t('music_search') },
       { action: 'dislike', disabled: hasDislike(musicInfo), label: t('dislike') },
@@ -144,6 +173,9 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
       case 'musicSourceDetail':
         props.onMusicSourceDetail(selectInfo)
         // setVIsibleMusicPosition(true)
+        break
+      case 'openFileDir':
+        void openFileDir(selectInfo.musicInfo)
         break
       case 'removeCache':
         props.onRemoveCache(selectInfo)

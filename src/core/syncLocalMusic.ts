@@ -14,6 +14,7 @@ import { bootLog } from '@/utils/bootLog'
  */
 
 import { getSyncLocalPath } from '@/utils/syncLocalPath'
+import { decodePath } from '@/utils/music'
 
 export { getSyncLocalPath }
 
@@ -55,8 +56,9 @@ const getLocalMeta = (musicInfo: LX.Music.MusicInfo): LX.Music.MusicInfoMeta_loc
 
 const buildFileName = (musicInfo: LX.Music.MusicInfo, meta: LX.Music.MusicInfoMeta_local): string => {
   // 优先用源文件原始文件名：与歌单条目 meta.filePath 的 basename 一致，
-  // 跨端同步后「配置目录 + 文件名」解析才能对上
-  const origName = meta.filePath.split(/\/|\\/).filter(Boolean).at(-1)
+  // 跨端同步后「配置目录 + 文件名」解析才能对上；还原百分号编码（file:// URI 入参）
+  const rawName = meta.filePath.split(/\/|\\/).filter(Boolean).at(-1)
+  const origName = rawName ? decodePath(rawName) : rawName
   if (origName) return origName
   const ext = meta.ext || extname(meta.filePath) || 'mp3'
   let base = filterFileName(formatMusicName(settingState.setting['download.fileName'], musicInfo.name, musicInfo.singer))
