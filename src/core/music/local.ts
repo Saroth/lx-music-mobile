@@ -1,13 +1,11 @@
 
-import { saveLyric, saveMusicUrl } from '@/utils/data'
+import { saveLyric } from '@/utils/data'
 import { updateListMusics } from '@/core/list'
 import {
   buildLyricInfo,
   getCachedLyricInfo,
   getOnlineOtherSourceLyricByLocal,
   getOnlineOtherSourceLyricInfo,
-  getOnlineOtherSourceMusicUrl,
-  getOnlineOtherSourceMusicUrlByLocal,
   getOnlineOtherSourcePicByLocal,
   getOnlineOtherSourcePicUrl,
   getOtherSource,
@@ -70,44 +68,22 @@ const getOtherSourceByLocal = async<T>(musicInfo: LX.Music.MusicInfoLocal, handl
   throw new Error('source not found')
 }
 
-export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
+// 本地歌只解析本地文件：isRefresh（播放失败后的刷新）同样不走在线换源，
+// 否则会按歌名找到在线的错误歌曲；文件缺失时统一拒绝播放
+export const getMusicUrl = async({ musicInfo }: {
   musicInfo: LX.Music.MusicInfoLocal
   isRefresh: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
   allowToggleSource?: boolean
 }): Promise<string> => {
-  if (!isRefresh) {
-    const path = await getLocalFilePath(musicInfo)
-    // console.log(path)
-    if (path) return path
-    // 文件未同步/不存在：拒绝换源，避免按文件名找到在线的错误歌曲
-    const msg = global.i18n.t(isFileSyncingLocal(musicInfo) ? 'sync_local_file_syncing' : 'sync_local_file_missing')
-    if (Date.now() - lastLocalFileTipAt > 2000) {
-      lastLocalFileTipAt = Date.now()
-      toast(msg)
-    }
-    throw new Error(msg)
+  const path = await getLocalFilePath(musicInfo)
+  if (path) return path
+  const msg = global.i18n.t(isFileSyncingLocal(musicInfo) ? 'sync_local_file_syncing' : 'sync_local_file_missing')
+  if (Date.now() - lastLocalFileTipAt > 2000) {
+    lastLocalFileTipAt = Date.now()
+    toast(msg)
   }
-
-  try {
-    return await getOnlineOtherSourceMusicUrlByLocal(musicInfo, isRefresh).then(({ url, quality, isFromCache }) => {
-      if (!isFromCache) void saveMusicUrl(musicInfo, quality, url)
-      return url
-    })
-  } catch {}
-
-  if (!allowToggleSource) throw new Error('failed')
-
-  onToggleSource()
-  return getOtherSourceByLocal(musicInfo, async(otherSource) => {
-    return getOnlineOtherSourceMusicUrl({ musicInfos: [...otherSource], onToggleSource, isRefresh }).then(({ url, quality: targetQuality, musicInfo: targetMusicInfo, isFromCache }) => {
-      // saveLyric(musicInfo, data.lyricInfo)
-      if (!isFromCache) void saveMusicUrl(targetMusicInfo, targetQuality, url)
-
-      // TODO: save url ?
-      return url
-    })
-  })
+  throw new Error(msg)
 }
 
 export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onToggleSource = () => {} }: {

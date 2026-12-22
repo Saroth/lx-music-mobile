@@ -80,6 +80,21 @@ const copyOne = async(musicInfo: LX.Music.MusicInfo) => {
 
   const savedName = manifest[id]
   if (savedName) {
+    // 遗留的百分号编码文件名迁移为解码名（ExoPlayer 解码后才对得上）
+    const decodedName = decodePath(savedName)
+    if (decodedName != savedName) {
+      const encodedPath = syncPath + '/' + savedName
+      const decodedPath = syncPath + '/' + decodedName
+      if (await existsFile(encodedPath)) {
+        if (!await existsFile(decodedPath)) {
+          await ensureDir(syncPath)
+          await moveFile(encodedPath, decodedPath)
+        }
+        manifest[id] = decodedName
+        flush()
+        return
+      }
+    }
     const baseName = sourcePath.split(/\/|\\/).filter(Boolean).at(-1) ?? ''
     // 老模板命名迁移为源文件 basename：播放按「同步目录+basename」匹配
     if (baseName && savedName != baseName) {
@@ -121,7 +136,13 @@ const copyMusicInfos = (musicInfos: LX.Music.MusicInfo[]) => {
   const locals = musicInfos.filter(m => getLocalMeta(m) != null)
   if (!locals.length) return
   enqueue(async() => {
-    for (const musicInfo of locals) await copyOne(musicInfo)
+    for (const musicInfo of locals) {
+      try {
+        await copyOne(musicInfo)
+      } catch (err) {
+        bootLog('[syncLocalMusic] copyOne failed:', String(err))
+      }
+    }
     flush()
   })
 }
@@ -134,8 +155,14 @@ const backfill = () => {
       if (listId == LIST_IDS.TEMP) continue
       // eslint-disable-next-line no-await-in-loop
       const musicInfos = await getListMusics(listId)
-      // eslint-disable-next-line no-await-in-loop
-      for (const musicInfo of musicInfos) await copyOne(musicInfo)
+      for (const musicInfo of musicInfos) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await copyOne(musicInfo)
+        } catch (err) {
+          bootLog('[syncLocalMusic] copyOne failed:', listId, String(err))
+        }
+      }
     }
     flush()
   })

@@ -21,19 +21,23 @@ export const decodePath = (p: string): string => {
 export const getLocalFilePath = async(musicInfo: LX.Music.MusicInfoLocal): Promise<string> => {
   const filePath = musicInfo.meta.filePath
   const decoded = decodePath(filePath)
-  const variants = decoded == filePath ? [filePath] : [filePath, decoded]
   const syncDir = getSyncLocalPath()
+  const baseName = getBasename(decoded) || getBasename(filePath)
 
-  for (const variant of variants) {
-    const baseName = getBasename(variant)
-    if (!baseName) continue
-    const syncPath = syncDir + '/' + baseName
+  // 候选优先级：干净（解码）形态优先——ExoPlayer 会对路径做 URI 解码，
+  // 返回含 % 的路径会解码对不上真实文件名导致打开失败；
+  // 遗留的编码形态（旧复制产物/旧条目）仅作兜底
+  const candidates: string[] = []
+  const push = (p: string) => { if (p && !candidates.includes(p)) candidates.push(p) }
+  if (baseName) push(syncDir + '/' + baseName)
+  push(decoded)
+  const rawBase = getBasename(filePath)
+  if (rawBase && rawBase != baseName) push(syncDir + '/' + rawBase)
+  push(filePath)
+
+  for (const candidate of candidates) {
     // eslint-disable-next-line no-await-in-loop
-    if (await existsFile(syncPath)) return syncPath
-  }
-  for (const variant of variants) {
-    // eslint-disable-next-line no-await-in-loop
-    if (await existsFile(variant)) return variant
+    if (await existsFile(candidate)) return candidate
   }
   // 直接从应用外 intent 调用打开的文件，ogg等类型无法判断文件是否存在，但这类文件路径为纯数字
   if (/\/\d+$/.test(filePath)) return filePath
