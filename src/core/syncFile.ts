@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { LIST_IDS } from '@/config/constant'
 import { getListMusics } from '@/core/list'
 import { userLists } from '@/utils/listManage'
-import { existsFile, mkdir, readFile, appendFile, rename, stat, unlink } from '@/utils/fs'
+import { existsFile, mkdir, readFile, appendFile, moveFile, stat, unlink } from '@/utils/fs'
 import { getSyncLocalPath } from '@/utils/syncLocalPath'
 import { getLocalFilePath, decodePath } from '@/utils/music'
 import { registerSyncFile } from '@/core/syncLocalMusic'
@@ -106,6 +106,18 @@ export const getEntries = async(): Promise<LocalEntry[]> => {
   return out
 }
 
+/**
+ * 过程文件改名为正式文件。
+ * 注意：fs.rename 第二参数是文件名（拼在源目录下）不是完整路径，
+ * 传完整路径会拼出非法嵌套路径导致静默失败，这里用完整路径语义的 moveFile。
+ */
+const finalizePart = async(partPath: string, e: LocalEntry) => {
+  await moveFile(partPath, e.syncPath)
+  if (!await existsFile(e.syncPath)) throw new Error('finalize failed: ' + e.baseName)
+  // 并发拷贝已生成正式文件时移动可能未生效，清掉残留过程文件
+  if (await existsFile(partPath)) await unlink(partPath).catch(() => {})
+}
+
 const pass = async() => {
   const sock = socket
   if (!sock || unsupported) return
@@ -187,7 +199,7 @@ const pass = async() => {
           offset = 0
         } else if (h.size > 0 && offset == h.size) {
           // eslint-disable-next-line no-await-in-loop
-          await rename(partPath, e.syncPath)
+          await finalizePart(partPath, e)
           registerSyncFile(e.musicInfo, e.baseName)
           log.info(`[fileSync] downloaded ${e.baseName} (resumed complete)`)
           continue
@@ -224,7 +236,7 @@ const pass = async() => {
       syncProgress.set(e.key, 100)
       bumpSyncState()
       // eslint-disable-next-line no-await-in-loop
-      await rename(partPath, e.syncPath)
+      await finalizePart(partPath, e)
       registerSyncFile(e.musicInfo, e.baseName)
       bumpSyncState()
       log.info(`[fileSync] downloaded ${e.baseName}`)

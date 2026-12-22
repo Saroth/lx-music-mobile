@@ -53,6 +53,7 @@ export const unGzipString = async(data: string, encoding?: Encoding) => FileSyst
 
 export const existsFile = async(path: string) => FileSystem.exists(path)
 
+/** 注意：第二参数是文件名（拼在源文件所在目录下），不是完整路径；完整路径移动请用 moveFile */
 export const rename = async(path: string, name: string) => FileSystem.rename(path, name)
 
 export const writeFile = async(path: string, data: string, encoding?: Encoding) => FileSystem.writeFile(path, data, encoding)
