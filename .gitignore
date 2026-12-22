@@ -66,3 +66,7 @@ buck-out/
 
 # testing
 /coverage
+
+# build-test 产物（npm run build-test 输出到仓库根目录）
+/index.android.bundle
+/res/
