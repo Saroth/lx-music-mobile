@@ -45,6 +45,7 @@ export const removeSyncFileByName = (fileName: string) => {
 
 /** 供二期文件同步登记托管文件（下载/接收后），目录迁移时一并迁移 */
 export const registerSyncFile = (musicInfo: LX.Music.MusicInfo, fileName: string) => {
+  fileName = decodePath(fileName)
   if (manifest[musicInfo.id] == fileName) return
   manifest[musicInfo.id] = fileName
   flush()
@@ -95,8 +96,8 @@ const copyOne = async(musicInfo: LX.Music.MusicInfo) => {
         return
       }
     }
-    const baseName = sourcePath.split(/\/|\\/).filter(Boolean).at(-1) ?? ''
-    // 老模板命名迁移为源文件 basename：播放按「同步目录+basename」匹配
+    const baseName = decodePath(sourcePath.split(/\/|\\/).filter(Boolean).at(-1) ?? '')
+    // 老模板命名/百分号编码名迁移为解码后的源文件 basename：播放按「同步目录+basename」匹配
     if (baseName && savedName != baseName) {
       const savedPath = syncPath + '/' + savedName
       const targetPath = syncPath + '/' + baseName
@@ -119,7 +120,7 @@ const copyOne = async(musicInfo: LX.Music.MusicInfo) => {
 
   // 源文件已在同步目录内，只需登记
   if (sourcePath == syncPath || sourcePath.startsWith(syncPath + '/')) {
-    manifest[id] = sourcePath.substring(sourcePath.lastIndexOf('/') + 1)
+    manifest[id] = decodePath(sourcePath.substring(sourcePath.lastIndexOf('/') + 1))
     return
   }
   if (!await existsFile(sourcePath)) return
@@ -209,6 +210,34 @@ const scheduleNormalize = () => {
   }, 1500)
 }
 
+/** manifest 里遗留的百分号编码文件名：rename 磁盘文件并规范登记（不依赖歌单条目还在不在） */
+const migrateEncodedNames = () => {
+  enqueue(async() => {
+    const syncPath = getSyncLocalPath()
+    let changed = false
+    for (const key of Object.keys(manifest)) {
+      const name = manifest[key]
+      const decoded = decodePath(name)
+      if (decoded == name) continue
+      try {
+        const from = syncPath + '/' + name
+        const to = syncPath + '/' + decoded
+        if (await existsFile(from)) {
+          if (!await existsFile(to)) {
+            await ensureDir(syncPath)
+            await moveFile(from, to)
+          }
+        }
+        manifest[key] = decoded
+        changed = true
+      } catch (err) {
+        bootLog('[syncLocalMusic] migrate encoded failed:', String(err))
+      }
+    }
+    if (changed) flush()
+  })
+}
+
 const migratePath = (oldPath: string, newPath: string) => {
   enqueue(async() => {
     if (!oldPath || oldPath == newPath) return
@@ -262,6 +291,7 @@ export default async() => {
   global.list_event.on('list_music_update', async() => { scheduleNormalize() })
   global.state_event.on('configUpdated', handleConfigUpdate)
 
+  migrateEncodedNames()
   backfill()
   scheduleNormalize()
 }

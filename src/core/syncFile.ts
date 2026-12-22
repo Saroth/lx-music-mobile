@@ -4,7 +4,7 @@ import { getListMusics } from '@/core/list'
 import { userLists } from '@/utils/listManage'
 import { existsFile, mkdir, readFile, writeFile } from '@/utils/fs'
 import { getSyncLocalPath } from '@/utils/syncLocalPath'
-import { getLocalFilePath } from '@/utils/music'
+import { getLocalFilePath, decodePath } from '@/utils/music'
 import { registerSyncFile } from '@/core/syncLocalMusic'
 import log from '@/plugins/sync/log'
 
@@ -92,7 +92,7 @@ export const getEntries = async(): Promise<LocalEntry[]> => {
     const musicInfos = await getListMusics(listId)
     for (const m of musicInfos) {
       if (m.source != 'local') continue
-      const base = getBasename(m.meta.filePath)
+      const base = decodePath(getBasename(m.meta.filePath))
       if (!base) continue
       const syncPath = syncDir + '/' + base
       let readPath: string | null = null

@@ -10,6 +10,7 @@ import { createStyle, confirmDialog, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { readDir, unlink, type FileType } from '@/utils/fs'
 import { getSyncLocalPath, removeSyncFileByName } from '@/core/syncLocalMusic'
+import { decodePath } from '@/utils/music'
 import { addListMusics, getListMusics, setTempList } from '@/core/list'
 import { userLists } from '@/utils/listManage'
 import settingState from '@/store/setting/state'
@@ -82,7 +83,7 @@ export default memo(({ visible, onClose }: { visible: boolean, onClose: () => vo
       const musicInfos = await getListMusics(listId)
       for (const m of musicInfos) {
         if (m.source != 'local') continue
-        used.add(m.meta.filePath.split(/\/|\\/).filter(Boolean).at(-1) ?? '')
+        used.add(decodePath(m.meta.filePath.split(/\/|\\/).filter(Boolean).at(-1) ?? ''))
       }
     }
     setFiles(audio.filter(f => !used.has(f.name)))
