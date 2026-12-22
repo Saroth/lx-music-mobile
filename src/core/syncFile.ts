@@ -135,15 +135,16 @@ const pass = async() => {
       if (hubMap.has(e.key)) continue
       // eslint-disable-next-line no-await-in-loop
       const b64 = await readFile(e.readPath!, 'base64')
+      const totalSize = Math.floor(b64.length * 3 / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0)
       if (!b64.length) {
       // eslint-disable-next-line no-await-in-loop
-        await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, 0, '', true)
+        await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, 0, '', true, 0)
       }
       for (let i = 0; i < b64.length; i += CHUNK_B64) {
         const slice = b64.slice(i, i + CHUNK_B64)
         const isLast = i + CHUNK_B64 >= b64.length
         // eslint-disable-next-line no-await-in-loop
-        await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, i / 4 * 3, slice, isLast)
+        await sock.remoteQueueFile.file_hub_write(e.key, e.baseName, i / 4 * 3, slice, isLast, totalSize)
       }
       hubMap.set(e.key, { key: e.key, fileName: e.baseName, size: 0 })
       log.info(`[fileSync] pushed ${e.baseName}`)
