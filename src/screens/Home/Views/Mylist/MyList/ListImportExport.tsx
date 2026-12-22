@@ -88,16 +88,20 @@ export default forwardRef<ListImportExportType, {}>((props, ref) => {
       if (visible) {
         choosePathRef.current?.show({
           title: global.i18n.t('list_select_local_file_desc'),
-          dirOnly: true,
+          dirOnly: false,
+          forceInternal: true,
           isPersist: true,
+          filter: ['mp3', 'flac', 'ogg', 'oga', 'wav', 'm4a'],
         })
       } else {
         setVisible(true)
         requestAnimationFrame(() => {
           choosePathRef.current?.show({
             title: global.i18n.t('list_select_local_file_desc'),
-            dirOnly: true,
+            dirOnly: false,
+            forceInternal: true,
             isPersist: true,
+            filter: ['mp3', 'flac', 'ogg', 'oga', 'wav', 'm4a'],
           })
         })
       }

@@ -19,6 +19,8 @@ export interface ReadOptions {
   dirOnly?: boolean
   filter?: string[]
   path?: string
+  /** 强制使用内置文件浏览器（选文件时拿到真实路径，而非系统选择器的临时副本） */
+  forceInternal?: boolean
 }
 const initReadOptions = {}
 
@@ -53,7 +55,8 @@ export default forwardRef<ChoosePathType, ChoosePathProps>(({
 
   useImperativeHandle(ref, () => ({
     show(options) {
-      if (!settingState.setting['common.useSystemFileSelector'] || options.dirOnly) {
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 条件分支，false 需继续判断
+      if (options.forceInternal || !settingState.setting['common.useSystemFileSelector'] || options.dirOnly) {
         // if (options.isPersist) {
         void handleOpenExternalStorage(options)
         // } else {

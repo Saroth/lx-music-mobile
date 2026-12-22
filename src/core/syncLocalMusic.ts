@@ -30,6 +30,18 @@ const flush = () => {
   void saveData(storageDataPrefix.syncLocalManifest, manifest)
 }
 
+/** 清理未收藏：按文件名从 manifest 摘除登记 */
+export const removeSyncFileByName = (fileName: string) => {
+  let changed = false
+  for (const key of Object.keys(manifest)) {
+    if (manifest[key] == fileName) {
+      delete manifest[key]
+      changed = true
+    }
+  }
+  if (changed) flush()
+}
+
 /** 供二期文件同步登记托管文件（下载/接收后），目录迁移时一并迁移 */
 export const registerSyncFile = (musicInfo: LX.Music.MusicInfo, fileName: string) => {
   if (manifest[musicInfo.id] == fileName) return
@@ -52,11 +64,6 @@ const buildFileName = (musicInfo: LX.Music.MusicInfo, meta: LX.Music.MusicInfoMe
   return `${base || musicInfo.id || 'unknown'}.${ext}`
 }
 
-const isNameTaken = async(syncPath: string, fileName: string) => {
-  if (Object.values(manifest).includes(fileName)) return true
-  return existsFile(syncPath + '/' + fileName)
-}
-
 const ensureDir = async(path: string) => {
   if (!await existsFile(path)) await mkdir(path)
 }
@@ -71,6 +78,21 @@ const copyOne = async(musicInfo: LX.Music.MusicInfo) => {
 
   const savedName = manifest[id]
   if (savedName) {
+    const baseName = sourcePath.split(/\/|\\/).filter(Boolean).at(-1) ?? ''
+    // 老模板命名迁移为源文件 basename：播放按「同步目录+basename」匹配
+    if (baseName && savedName != baseName) {
+      const savedPath = syncPath + '/' + savedName
+      const targetPath = syncPath + '/' + baseName
+      if (await existsFile(savedPath)) {
+        if (!await existsFile(targetPath)) {
+          await ensureDir(syncPath)
+          await moveFile(savedPath, targetPath)
+        }
+        manifest[id] = baseName
+        flush()
+        return
+      }
+    }
     const dest = syncPath + '/' + savedName
     if (await existsFile(dest) || !await existsFile(sourcePath)) return
     await ensureDir(syncPath)
@@ -85,16 +107,8 @@ const copyOne = async(musicInfo: LX.Music.MusicInfo) => {
   }
   if (!await existsFile(sourcePath)) return
 
-  let fileName = buildFileName(musicInfo, meta)
-  if (await isNameTaken(syncPath, fileName)) {
-    const dotIndex = fileName.lastIndexOf('.')
-    const base = fileName.substring(0, dotIndex)
-    const ext = fileName.substring(dotIndex)
-    let i = 1
-    // eslint-disable-next-line no-await-in-loop
-    while (await isNameTaken(syncPath, `${base} (${i})${ext}`)) i++
-    fileName = `${base} (${i})${ext}`
-  }
+  // 文件名即身份：同名视为同一首，直接覆盖
+  const fileName = buildFileName(musicInfo, meta)
   await ensureDir(syncPath)
   await copyFile(sourcePath, syncPath + '/' + fileName)
   manifest[id] = fileName

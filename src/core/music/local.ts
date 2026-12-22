@@ -125,8 +125,10 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, skipFilePic, onTo
     }
 
     if (musicInfo.meta.picUrl) return musicInfo.meta.picUrl
+    // 本地歌曲自动播放时不联网抓取封面
+    return ''
   }
-
+  // 以下仅在手动场景（编辑元数据-在线匹配 / 刷新）联网
   try {
     return await getOnlineOtherSourcePicByLocal(musicInfo).then(({ url }) => {
       return url
@@ -218,8 +220,10 @@ export const getLyricInfo = async({ musicInfo, isRefresh, skipFileLyric, onToggl
 
     const lyricInfo = await getCachedLyricInfo(musicInfo)
     if (lyricInfo?.lyric) return buildLyricInfo(lyricInfo)
+    // 本地歌曲自动播放时不联网抓取歌词
+    return buildLyricInfo({ lyric: '' })
   }
-
+  // 以下仅在手动场景（编辑元数据-在线匹配 / 刷新）联网
   try {
     // eslint-disable-next-line @typescript-eslint/promise-function-async
     return await getOnlineOtherSourceLyricByLocal(musicInfo, isRefresh).then(({ lyricInfo, isFromCache }) => {

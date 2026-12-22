@@ -20,7 +20,7 @@ import log from '@/plugins/sync/log'
 const CHUNK_RAW = 240 * 1024
 const CHUNK_B64 = CHUNK_RAW / 3 * 4
 
-const fileKeyOf = (musicInfo: LX.Music.MusicInfo) => `${musicInfo.name}|${musicInfo.singer}|${musicInfo.interval}`
+export const fileKeyOf = (musicInfo: LX.Music.MusicInfo) => `${musicInfo.name}|${musicInfo.singer}|${musicInfo.interval}`
 
 let socket: LX.Sync.Socket | null = null
 let hooked = false
@@ -74,7 +74,7 @@ interface LocalEntry {
 
 const getBasename = (filePath: string) => filePath.split(/\/|\\/).filter(Boolean).at(-1) ?? ''
 
-const getEntries = async(): Promise<LocalEntry[]> => {
+export const getEntries = async(): Promise<LocalEntry[]> => {
   const syncDir = getSyncLocalPath()
   const out: LocalEntry[] = []
   const ids = [LIST_IDS.DEFAULT, LIST_IDS.LOVE, ...userLists.map(l => l.id)]
